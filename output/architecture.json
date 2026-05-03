@@ -1,0 +1,721 @@
+{
+  "service": "order-service",
+  "nodes": [
+    {
+      "id": "order-service-compute",
+      "aws_type": "aws_ecs_service",
+      "logical_name": "order-service",
+      "subnet_tier": "private",
+      "config": {
+        "runtime": "container:python:3.12-slim",
+        "memory_size": 2048,
+        "timeout": 60,
+        "handler": "uvicorn app.main:app --host 0.0.0.0 --port 8080",
+        "cpu": 1024,
+        "desired_count": 3,
+        "min_count": 2,
+        "max_count": 10
+      },
+      "iam_actions": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+      ],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": null,
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-ingress",
+      "aws_type": "aws_lb",
+      "logical_name": "order-service-alb",
+      "subnet_tier": "public",
+      "config": {
+        "port": 443,
+        "health_check_path": "/health",
+        "internal": false
+      },
+      "iam_actions": [],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": null,
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-logs",
+      "aws_type": "aws_cloudwatch_log_group",
+      "logical_name": "/aws/order-service",
+      "subnet_tier": "external",
+      "config": {
+        "retention_in_days": 90
+      },
+      "iam_actions": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": null,
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-xray",
+      "aws_type": "aws_xray_group",
+      "logical_name": "order-service-xray",
+      "subnet_tier": "external",
+      "config": {},
+      "iam_actions": [
+        "xray:PutTraceSegments",
+        "xray:PutTelemetryRecords"
+      ],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": null,
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-orders-db",
+      "aws_type": "aws_db_instance",
+      "logical_name": "orders-db",
+      "subnet_tier": "private",
+      "config": {
+        "engine": "aurora-postgres",
+        "instance_class": "db.r6g.large",
+        "multi_az": true,
+        "storage_encrypted": true,
+        "deletion_protection": true
+      },
+      "iam_actions": [],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": "DATABASE_URL",
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-orders-cache",
+      "aws_type": "aws_elasticache_cluster",
+      "logical_name": "orders-cache",
+      "subnet_tier": "private",
+      "config": {
+        "engine": "redis",
+        "node_type": "cache.r6g.large"
+      },
+      "iam_actions": [],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": "REDIS_URL",
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-order-documents",
+      "aws_type": "aws_s3_bucket",
+      "logical_name": "order-documents",
+      "subnet_tier": "external",
+      "config": {
+        "versioning": true,
+        "server_side_encryption": "aws:kms",
+        "lifecycle_days": 365
+      },
+      "iam_actions": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:ListBucket"
+      ],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": "DOCUMENTS_BUCKET",
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-order-created-queue",
+      "aws_type": "aws_sqs_queue",
+      "logical_name": "order-created-queue",
+      "subnet_tier": "external",
+      "config": {
+        "fifo": false,
+        "visibility_timeout_seconds": 60,
+        "message_retention_seconds": 86400
+      },
+      "iam_actions": [
+        "sqs:SendMessage",
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage"
+      ],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": "ORDER_CREATED_QUEUE_URL",
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-order-created-queue-dlq",
+      "aws_type": "aws_sqs_queue",
+      "logical_name": "order-created-queue-dlq",
+      "subnet_tier": "external",
+      "config": {
+        "message_retention_seconds": 1209600
+      },
+      "iam_actions": [
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage"
+      ],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": null,
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-order-fulfillment-queue",
+      "aws_type": "aws_sqs_queue",
+      "logical_name": "order-fulfillment-queue",
+      "subnet_tier": "external",
+      "config": {
+        "fifo": true,
+        "visibility_timeout_seconds": 120,
+        "message_retention_seconds": 86400
+      },
+      "iam_actions": [
+        "sqs:SendMessage",
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage"
+      ],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": "ORDER_FULFILLMENT_QUEUE_URL",
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-order-fulfillment-queue-dlq",
+      "aws_type": "aws_sqs_queue",
+      "logical_name": "order-fulfillment-queue-dlq",
+      "subnet_tier": "external",
+      "config": {
+        "message_retention_seconds": 1209600
+      },
+      "iam_actions": [
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage"
+      ],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": null,
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-order-events-topic",
+      "aws_type": "aws_sns_topic",
+      "logical_name": "order-events-topic",
+      "subnet_tier": "external",
+      "config": {},
+      "iam_actions": [
+        "sns:Publish"
+      ],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": "ORDER_EVENTS_TOPIC_ARN",
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-order-sessions",
+      "aws_type": "aws_dynamodb_table",
+      "logical_name": "order-sessions",
+      "subnet_tier": "external",
+      "config": {
+        "billing_mode": "PAY_PER_REQUEST",
+        "point_in_time_recovery": true,
+        "server_side_encryption": true
+      },
+      "iam_actions": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem"
+      ],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": "SESSIONS_TABLE",
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-db-credentials",
+      "aws_type": "aws_secretsmanager_secret",
+      "logical_name": "db-credentials",
+      "subnet_tier": "external",
+      "config": {
+        "recovery_window_in_days": 7
+      },
+      "iam_actions": [
+        "secretsmanager:GetSecretValue"
+      ],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": "DB_SECRET_ARN",
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-db-credentials-rotation",
+      "aws_type": "aws_lambda_function",
+      "logical_name": "db-credentials-rotation",
+      "subnet_tier": "private",
+      "config": {
+        "rotation_strategy": "rds-single-user"
+      },
+      "iam_actions": [
+        "secretsmanager:RotateSecret"
+      ],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": null,
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-stripe-key",
+      "aws_type": "aws_secretsmanager_secret",
+      "logical_name": "stripe-key",
+      "subnet_tier": "external",
+      "config": {
+        "recovery_window_in_days": 7
+      },
+      "iam_actions": [
+        "secretsmanager:GetSecretValue"
+      ],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": "STRIPE_SECRET_KEY",
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-customer-pool",
+      "aws_type": "aws_cognito_user_pool",
+      "logical_name": "customer-pool",
+      "subnet_tier": "external",
+      "config": {},
+      "iam_actions": [
+        "cognito-idp:InitiateAuth",
+        "cognito-idp:GetUser"
+      ],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": "COGNITO_USER_POOL_ID",
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-egress-stripe-payments",
+      "aws_type": "external_endpoint",
+      "logical_name": "stripe-payments",
+      "subnet_tier": "external",
+      "config": {
+        "url": "https://api.stripe.com",
+        "port": 443,
+        "protocol": "https",
+        "vpc_internal": false
+      },
+      "iam_actions": [],
+      "compliance_tags": [],
+      "source_env_var": null,
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-egress-shippo-shipping",
+      "aws_type": "external_endpoint",
+      "logical_name": "shippo-shipping",
+      "subnet_tier": "external",
+      "config": {
+        "url": "https://api.goshippo.com",
+        "port": 443,
+        "protocol": "https",
+        "vpc_internal": false
+      },
+      "iam_actions": [],
+      "compliance_tags": [],
+      "source_env_var": null,
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-egress-inventory-service",
+      "aws_type": "external_endpoint",
+      "logical_name": "inventory-service",
+      "subnet_tier": "external",
+      "config": {
+        "url": "https://inventory.internal",
+        "port": 8080,
+        "protocol": "https",
+        "vpc_internal": true
+      },
+      "iam_actions": [],
+      "compliance_tags": [],
+      "source_env_var": null,
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    },
+    {
+      "id": "order-service-waf",
+      "aws_type": "aws_wafv2_web_acl",
+      "logical_name": "order-service-waf",
+      "subnet_tier": "public",
+      "config": {
+        "scope": "REGIONAL"
+      },
+      "iam_actions": [],
+      "compliance_tags": [
+        "pci",
+        "gdpr"
+      ],
+      "source_env_var": null,
+      "tags": {
+        "service": "order-service",
+        "environment": "production",
+        "team": "platform-engineering",
+        "owner": "nischal@example.com",
+        "repo": "github.com/example/order-service",
+        "cost_center": "CC-1042"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "order-service-ingress",
+      "target": "order-service-compute",
+      "relationship": "routes_to",
+      "protocol": "http",
+      "port": 443,
+      "label": "routes to (http)"
+    },
+    {
+      "source": "order-service-compute",
+      "target": "order-service-logs",
+      "relationship": "logs_to",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "logs to"
+    },
+    {
+      "source": "order-service-compute",
+      "target": "order-service-xray",
+      "relationship": "writes_to",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "traces"
+    },
+    {
+      "source": "order-service-compute",
+      "target": "order-service-orders-db",
+      "relationship": "reads_from",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "DATABASE_URL"
+    },
+    {
+      "source": "order-service-compute",
+      "target": "order-service-orders-cache",
+      "relationship": "reads_from",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "REDIS_URL"
+    },
+    {
+      "source": "order-service-compute",
+      "target": "order-service-order-documents",
+      "relationship": "reads_from",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "DOCUMENTS_BUCKET"
+    },
+    {
+      "source": "order-service-compute",
+      "target": "order-service-order-created-queue",
+      "relationship": "reads_from",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "ORDER_CREATED_QUEUE_URL"
+    },
+    {
+      "source": "order-service-order-created-queue",
+      "target": "order-service-order-created-queue-dlq",
+      "relationship": "routes_to",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "dead-letter"
+    },
+    {
+      "source": "order-service-compute",
+      "target": "order-service-order-fulfillment-queue",
+      "relationship": "reads_from",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "ORDER_FULFILLMENT_QUEUE_URL"
+    },
+    {
+      "source": "order-service-order-fulfillment-queue",
+      "target": "order-service-order-fulfillment-queue-dlq",
+      "relationship": "routes_to",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "dead-letter"
+    },
+    {
+      "source": "order-service-compute",
+      "target": "order-service-order-events-topic",
+      "relationship": "writes_to",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "ORDER_EVENTS_TOPIC_ARN"
+    },
+    {
+      "source": "order-service-compute",
+      "target": "order-service-order-sessions",
+      "relationship": "reads_from",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "SESSIONS_TABLE"
+    },
+    {
+      "source": "order-service-compute",
+      "target": "order-service-db-credentials",
+      "relationship": "reads_from",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "DB_SECRET_ARN"
+    },
+    {
+      "source": "order-service-db-credentials",
+      "target": "order-service-db-credentials-rotation",
+      "relationship": "triggers",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "rotate"
+    },
+    {
+      "source": "order-service-compute",
+      "target": "order-service-stripe-key",
+      "relationship": "reads_from",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "STRIPE_SECRET_KEY"
+    },
+    {
+      "source": "order-service-compute",
+      "target": "order-service-customer-pool",
+      "relationship": "authenticates_via",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "COGNITO_USER_POOL_ID"
+    },
+    {
+      "source": "order-service-compute",
+      "target": "order-service-egress-stripe-payments",
+      "relationship": "invokes",
+      "protocol": "https",
+      "port": 443,
+      "label": "invokes (https)"
+    },
+    {
+      "source": "order-service-compute",
+      "target": "order-service-egress-shippo-shipping",
+      "relationship": "invokes",
+      "protocol": "https",
+      "port": 443,
+      "label": "invokes (https)"
+    },
+    {
+      "source": "order-service-compute",
+      "target": "order-service-egress-inventory-service",
+      "relationship": "invokes",
+      "protocol": "https",
+      "port": 8080,
+      "label": "invokes (https)"
+    },
+    {
+      "source": "order-service-waf",
+      "target": "order-service-ingress",
+      "relationship": "routes_to",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "inspects"
+    }
+  ],
+  "warnings": [
+    "GDPR: Verify S3 bucket policy restricts data to required regions.",
+    "GDPR: Set data retention tags on CloudWatch log groups."
+  ],
+  "graph_sha256": "2409ae2a2e5bf3474c8e6baf3b62f8b6eb95402b782f9623ce8e37f0557874e4"
+}

@@ -1,0 +1,49 @@
+{
+  "order-service-compute": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Effect": "Allow",
+        "Action": [
+          "cognito-idp:GetUser",
+          "cognito-idp:InitiateAuth",
+          "dynamodb:DeleteItem",
+          "dynamodb:GetItem",
+          "dynamodb:PutItem",
+          "dynamodb:Query",
+          "dynamodb:Scan",
+          "dynamodb:UpdateItem",
+          "logs:CreateLogGroup",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents",
+          "s3:DeleteObject",
+          "s3:GetObject",
+          "s3:ListBucket",
+          "s3:PutObject",
+          "secretsmanager:GetSecretValue",
+          "sns:Publish",
+          "sqs:DeleteMessage",
+          "sqs:ReceiveMessage",
+          "sqs:SendMessage",
+          "xray:PutTelemetryRecords",
+          "xray:PutTraceSegments"
+        ],
+        "Resource": "*",
+        "_note": "Replace * with specific ARNs before production."
+      }
+    ]
+  },
+  "order-service-db-credentials-rotation": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Effect": "Allow",
+        "Action": [
+          "secretsmanager:RotateSecret"
+        ],
+        "Resource": "*",
+        "_note": "Replace * with specific ARNs before production."
+      }
+    ]
+  }
+}

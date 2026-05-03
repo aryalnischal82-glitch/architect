@@ -1,0 +1,69 @@
+digraph architecture {
+  graph [label="AWS Infrastructure — /tmp/architect-demo"
+         labelloc="t" fontsize="18" fontname="Helvetica"
+         bgcolor="#F8F8F8" pad="0.5" nodesep="0.8" ranksep="1.2"];
+  node [fontname="Helvetica" fontsize="11" style="filled" shape="box"
+        fillcolor="#FFFFFF" penwidth="1.5"];
+  edge [fontname="Helvetica" fontsize="9" penwidth="1.2"];
+
+  subgraph cluster_public_subnet {
+    label="Public Subnet (Internet-facing)";
+    style="filled";
+    color="#CCCCCC";
+    fillcolor="#E8F4FD";
+    fontsize="12";
+    "/tmp/architect-demo-alb" [label="/tmp/architect-demo-alb\naws_lb\n[PCI]" fillcolor="#8C4FFF" color="#444444" aws_type="aws_lb" config='{"load_balancer_type": "application", "internal": false, "port": 443}' iam_needs="" confidence="1.0" tooltip="aws_type=aws_lb config={"load_balancer_type":"application","internal":false,"port":443} iam="];
+  }
+
+  subgraph cluster_private_subnet {
+    label="Private Subnet (Application tier)";
+    style="filled";
+    color="#CCCCCC";
+    fillcolor="#FFF9E6";
+    fontsize="12";
+    "/tmp/architect-demo-compute" [label="/tmp/architect-demo\naws_lambda_function [80%]\n[PCI]" fillcolor="#FF9900" color="#444444" aws_type="aws_lambda_function" config='{"runtime": "python3.12", "memory_size": 512, "timeout": 30, "handler": null}' iam_needs="logs:CreateLogGroup,logs:CreateLogStream,logs:PutLogEvents" confidence="0.8" tooltip="aws_type=aws_lambda_function config={"runtime":"python3.12","memory_size":512,"timeout":30,"handler":null} iam=logs:CreateLogGroup,logs:CreateLogStream,logs:PutLogEvents"];
+    "database-rds" [label="database\naws_db_instance [95%]\n[PCI]" fillcolor="#3F8624" color="#444444" aws_type="aws_db_instance" config='{"engine": "postgres", "multi_az": true, "storage_encrypted": true, "deletion_protection": true}' iam_needs="" confidence="0.95" tooltip="aws_type=aws_db_instance config={"engine":"postgres","multi_az":true,"storage_encrypted":true,"deletion_protection":true} iam= env_var=DATABASE_URL"];
+    "redis-elasticache" [label="redis\naws_elasticache_cluster [90%]\n[PCI]" fillcolor="#C7131F" color="#444444" aws_type="aws_elasticache_cluster" config='{"engine": "redis", "node_type": "cache.t3.micro"}' iam_needs="" confidence="0.9" tooltip="aws_type=aws_elasticache_cluster config={"engine":"redis","node_type":"cache.t3.micro"} iam= env_var=REDIS_URL"];
+    "/tmp/architect-demo-postgres" [label="postgres\naws_db_instance\n[PCI]" fillcolor="#3F8624" color="#444444" aws_type="aws_db_instance" config='{"engine": "postgres", "multi_az": true, "storage_encrypted": true, "deletion_protection": true}' iam_needs="" confidence="1.0" tooltip="aws_type=aws_db_instance config={"engine":"postgres","multi_az":true,"storage_encrypted":true,"deletion_protection":true} iam="];
+    "/tmp/architect-demo-redis" [label="redis\naws_db_instance\n[PCI]" fillcolor="#3F8624" color="#444444" aws_type="aws_db_instance" config='{"engine": "redis", "multi_az": true, "storage_encrypted": true, "deletion_protection": true}' iam_needs="" confidence="1.0" tooltip="aws_type=aws_db_instance config={"engine":"redis","multi_az":true,"storage_encrypted":true,"deletion_protection":true} iam="];
+  }
+
+  subgraph cluster_external {
+    label="AWS Managed Services";
+    style="filled";
+    color="#CCCCCC";
+    fillcolor="#F0FFF0";
+    fontsize="12";
+    "/tmp/architect-demo-logs" [label="/aws//tmp/architect-demo\naws_cloudwatch_log_group\n[PCI]" fillcolor="#FF9900" color="#444444" aws_type="aws_cloudwatch_log_group" config='{"retention_in_days": 30}' iam_needs="logs:CreateLogGroup,logs:CreateLogStream,logs:PutLogEvents" confidence="1.0" tooltip="aws_type=aws_cloudwatch_log_group config={"retention_in_days":30} iam=logs:CreateLogGroup,logs:CreateLogStream,logs:PutLogEvents"];
+    "payments-s3" [label="payments\naws_s3_bucket [95%]\n[PCI]" fillcolor="#3F8624" color="#444444" aws_type="aws_s3_bucket" config='{"versioning": true, "server_side_encryption": "aws:kms"}' iam_needs="s3:GetObject,s3:PutObject,s3:DeleteObject,s3:ListBucket" confidence="0.95" tooltip="aws_type=aws_s3_bucket config={"versioning":true,"server_side_encryption":"aws:kms"} iam=s3:GetObject,s3:PutObject,s3:DeleteObject,s3:ListBucket env_var=PAYMENTS_BUCKET"];
+    "events-queue-sqs" [label="events-queue\naws_sqs_queue [95%]\n[PCI]" fillcolor="#FF4F8B" color="#444444" aws_type="aws_sqs_queue" config='{"visibility_timeout_seconds": 30, "message_retention_seconds": 86400}' iam_needs="sqs:SendMessage,sqs:ReceiveMessage,sqs:DeleteMessage" confidence="0.95" tooltip="aws_type=aws_sqs_queue config={"visibility_timeout_seconds":30,"message_retention_seconds":86400} iam=sqs:SendMessage,sqs:ReceiveMessage,sqs:DeleteMessage env_var=EVENTS_QUEUE_URL"];
+    "notifications-topic-sns" [label="notifications-topic\naws_sns_topic [95%]\n[PCI]" fillcolor="#E7157B" color="#444444" aws_type="aws_sns_topic" config='{}' iam_needs="sns:Publish" confidence="0.95" tooltip="aws_type=aws_sns_topic config={} iam=sns:Publish env_var=NOTIFICATIONS_TOPIC_ARN"];
+    "orders-dynamodb" [label="orders\naws_dynamodb_table [95%]\n[PCI]" fillcolor="#3F8624" color="#444444" aws_type="aws_dynamodb_table" config='{"billing_mode": "PAY_PER_REQUEST", "point_in_time_recovery": true, "server_side_encryption": true}' iam_needs="dynamodb:GetItem,dynamodb:PutItem,dynamodb:Query,dynamodb:Scan,dynamodb:UpdateItem,dynamodb:DeleteItem" confidence="0.95" tooltip="aws_type=aws_dynamodb_table config={"billing_mode":"PAY_PER_REQUEST","point_in_time_recovery":true,"server_side_encryption":true} iam=dynamodb:GetItem,dynamodb:PutItem,dynamodb:Query,dynamodb:Scan,dynamodb:UpdateItem,dynamodb:DeleteItem env_var=ORDERS_TABLE"];
+    "stripe-api-secrets_manager" [label="stripe-api\naws_secretsmanager_secret [75%]\n[PCI]" fillcolor="#DD344C" color="#444444" aws_type="aws_secretsmanager_secret" config='{"recovery_window_in_days": 7}' iam_needs="secretsmanager:GetSecretValue" confidence="0.75" tooltip="aws_type=aws_secretsmanager_secret config={"recovery_window_in_days":7} iam=secretsmanager:GetSecretValue env_var=STRIPE_API_KEY"];
+    "jwt-secrets_manager" [label="jwt\naws_secretsmanager_secret [90%]\n[PCI]" fillcolor="#DD344C" color="#444444" aws_type="aws_secretsmanager_secret" config='{"recovery_window_in_days": 7}' iam_needs="secretsmanager:GetSecretValue" confidence="0.9" tooltip="aws_type=aws_secretsmanager_secret config={"recovery_window_in_days":7} iam=secretsmanager:GetSecretValue env_var=JWT_SECRET"];
+    "/tmp/architect-demo-sdk-s3" [label="s3\naws_s3_bucket\n[PCI]" fillcolor="#3F8624" color="#444444" aws_type="aws_s3_bucket" config='{"versioning": true, "server_side_encryption": "aws:kms"}' iam_needs="s3:GetObject,s3:PutObject,s3:DeleteObject,s3:ListBucket" confidence="1.0" tooltip="aws_type=aws_s3_bucket config={"versioning":true,"server_side_encryption":"aws:kms"} iam=s3:GetObject,s3:PutObject,s3:DeleteObject,s3:ListBucket"];
+    "/tmp/architect-demo-sdk-sqs" [label="sqs\naws_sqs_queue\n[PCI]" fillcolor="#FF4F8B" color="#444444" aws_type="aws_sqs_queue" config='{"visibility_timeout_seconds": 30, "message_retention_seconds": 86400}' iam_needs="sqs:SendMessage,sqs:ReceiveMessage,sqs:DeleteMessage" confidence="1.0" tooltip="aws_type=aws_sqs_queue config={"visibility_timeout_seconds":30,"message_retention_seconds":86400} iam=sqs:SendMessage,sqs:ReceiveMessage,sqs:DeleteMessage"];
+    "/tmp/architect-demo-sdk-sns" [label="sns\naws_sns_topic\n[PCI]" fillcolor="#E7157B" color="#444444" aws_type="aws_sns_topic" config='{}' iam_needs="sns:Publish" confidence="1.0" tooltip="aws_type=aws_sns_topic config={} iam=sns:Publish"];
+    "/tmp/architect-demo-sdk-dynamodb" [label="dynamodb\naws_dynamodb_table\n[PCI]" fillcolor="#3F8624" color="#444444" aws_type="aws_dynamodb_table" config='{"billing_mode": "PAY_PER_REQUEST", "point_in_time_recovery": true, "server_side_encryption": true}' iam_needs="dynamodb:GetItem,dynamodb:PutItem,dynamodb:Query,dynamodb:Scan,dynamodb:UpdateItem,dynamodb:DeleteItem" confidence="1.0" tooltip="aws_type=aws_dynamodb_table config={"billing_mode":"PAY_PER_REQUEST","point_in_time_recovery":true,"server_side_encryption":true} iam=dynamodb:GetItem,dynamodb:PutItem,dynamodb:Query,dynamodb:Scan,dynamodb:UpdateItem,dynamodb:DeleteItem"];
+    "/tmp/architect-demo-sdk-secretsmanager" [label="secretsmanager\naws_secretsmanager_secret\n[PCI]" fillcolor="#DD344C" color="#444444" aws_type="aws_secretsmanager_secret" config='{"recovery_window_in_days": 7}' iam_needs="secretsmanager:GetSecretValue" confidence="1.0" tooltip="aws_type=aws_secretsmanager_secret config={"recovery_window_in_days":7} iam=secretsmanager:GetSecretValue"];
+  }
+
+  "/tmp/architect-demo-alb" -> "/tmp/architect-demo-compute" [label="routes to (http)" color="#8C4FFF" style="solid" fontcolor="#8C4FFF"];
+  "/tmp/architect-demo-compute" -> "/tmp/architect-demo-logs" [label="logs to" color="#999999" style="dashed" fontcolor="#999999"];
+  "/tmp/architect-demo-compute" -> "database-rds" [label="DATABASE_URL" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "/tmp/architect-demo-compute" -> "redis-elasticache" [label="REDIS_URL" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "/tmp/architect-demo-compute" -> "payments-s3" [label="PAYMENTS_BUCKET" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "/tmp/architect-demo-compute" -> "events-queue-sqs" [label="EVENTS_QUEUE_URL" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "/tmp/architect-demo-compute" -> "notifications-topic-sns" [label="NOTIFICATIONS_TOPIC_ARN" color="#FF4F8B" style="solid" fontcolor="#FF4F8B"];
+  "/tmp/architect-demo-compute" -> "orders-dynamodb" [label="ORDERS_TABLE" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "/tmp/architect-demo-compute" -> "stripe-api-secrets_manager" [label="STRIPE_API_KEY" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "/tmp/architect-demo-compute" -> "jwt-secrets_manager" [label="JWT_SECRET" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "/tmp/architect-demo-compute" -> "/tmp/architect-demo-sdk-s3" [label="s3" color="#FF9900" style="solid" fontcolor="#FF9900"];
+  "/tmp/architect-demo-compute" -> "/tmp/architect-demo-sdk-sqs" [label="sqs" color="#FF9900" style="solid" fontcolor="#FF9900"];
+  "/tmp/architect-demo-compute" -> "/tmp/architect-demo-sdk-sns" [label="sns" color="#FF9900" style="solid" fontcolor="#FF9900"];
+  "/tmp/architect-demo-compute" -> "/tmp/architect-demo-sdk-dynamodb" [label="dynamodb" color="#FF9900" style="solid" fontcolor="#FF9900"];
+  "/tmp/architect-demo-compute" -> "/tmp/architect-demo-sdk-secretsmanager" [label="secretsmanager" color="#FF9900" style="solid" fontcolor="#FF9900"];
+  "/tmp/architect-demo-compute" -> "/tmp/architect-demo-postgres" [label="reads from (sql)" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "/tmp/architect-demo-compute" -> "/tmp/architect-demo-redis" [label="reads from (sql)" color="#3F8624" style="solid" fontcolor="#3F8624"];
+
+}

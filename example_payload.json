@@ -1,0 +1,141 @@
+{
+  "service": "order-service",
+  "aws": {
+    "region": "us-east-1",
+    "account_id": "123456789012",
+    "environment": "production"
+  },
+  "compute": {
+    "target": "ecs",
+    "runtime": "container:python:3.12-slim",
+    "memory_mb": 2048,
+    "timeout_sec": 60,
+    "entry_point": "uvicorn app.main:app --host 0.0.0.0 --port 8080",
+    "dockerfile": true,
+    "cpu": 1024,
+    "desired_count": 3,
+    "min_count": 2,
+    "max_count": 10
+  },
+  "ingress": {
+    "type": "alb",
+    "port": 443,
+    "health_check_path": "/health",
+    "internal": false
+  },
+  "dependencies": [
+    {
+      "type": "rds",
+      "logical_name": "orders-db",
+      "engine": "aurora-postgres",
+      "env_var": "DATABASE_URL",
+      "multi_az": true,
+      "instance_class": "db.r6g.large"
+    },
+    {
+      "type": "elasticache",
+      "logical_name": "orders-cache",
+      "env_var": "REDIS_URL",
+      "node_type": "cache.r6g.large"
+    },
+    {
+      "type": "s3",
+      "logical_name": "order-documents",
+      "env_var": "DOCUMENTS_BUCKET",
+      "versioning": true,
+      "lifecycle_days": 365
+    },
+    {
+      "type": "sqs",
+      "logical_name": "order-created-queue",
+      "env_var": "ORDER_CREATED_QUEUE_URL",
+      "fifo": false,
+      "visibility_timeout_sec": 60,
+      "dlq": true
+    },
+    {
+      "type": "sqs",
+      "logical_name": "order-fulfillment-queue",
+      "env_var": "ORDER_FULFILLMENT_QUEUE_URL",
+      "fifo": true,
+      "visibility_timeout_sec": 120,
+      "dlq": true
+    },
+    {
+      "type": "sns",
+      "logical_name": "order-events-topic",
+      "env_var": "ORDER_EVENTS_TOPIC_ARN"
+    },
+    {
+      "type": "dynamodb",
+      "logical_name": "order-sessions",
+      "env_var": "SESSIONS_TABLE",
+      "billing_mode": "PAY_PER_REQUEST",
+      "point_in_time_recovery": true
+    },
+    {
+      "type": "secret",
+      "logical_name": "db-credentials",
+      "env_var": "DB_SECRET_ARN",
+      "rotation": "rds-single-user"
+    },
+    {
+      "type": "secret",
+      "logical_name": "stripe-key",
+      "env_var": "STRIPE_SECRET_KEY"
+    },
+    {
+      "type": "cognito",
+      "logical_name": "customer-pool",
+      "env_var": "COGNITO_USER_POOL_ID"
+    }
+  ],
+  "egress": [
+    {
+      "name": "stripe-payments",
+      "url": "https://api.stripe.com",
+      "port": 443,
+      "protocol": "https",
+      "vpc_internal": false
+    },
+    {
+      "name": "shippo-shipping",
+      "url": "https://api.goshippo.com",
+      "port": 443,
+      "protocol": "https",
+      "vpc_internal": false
+    },
+    {
+      "name": "inventory-service",
+      "url": "https://inventory.internal",
+      "port": 8080,
+      "protocol": "https",
+      "vpc_internal": true
+    }
+  ],
+  "compliance": ["pci", "gdpr"],
+  "security": {
+    "waf": true,
+    "vpc_flow_logs": true,
+    "cloudtrail": true,
+    "guardduty": true,
+    "force_ssl": true
+  },
+  "observability": {
+    "log_retention_days": 90,
+    "xray_tracing": true,
+    "custom_metrics": true,
+    "alarms": [
+      { "metric": "HTTPCode_Target_5XX_Count", "threshold": 10,   "period_sec": 60,  "action": "pagerduty" },
+      { "metric": "TargetResponseTime",        "threshold": 2.0,  "period_sec": 60,  "action": "slack"     },
+      { "metric": "UnHealthyHostCount",        "threshold": 1,    "period_sec": 60,  "action": "pagerduty" }
+    ]
+  },
+  "cost": "production",
+  "tags": {
+    "team": "platform-engineering",
+    "owner": "nischal@example.com",
+    "repo": "github.com/example/order-service",
+    "cost_center": "CC-1042"
+  }
+}

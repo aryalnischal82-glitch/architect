@@ -1,0 +1,21 @@
+[project]
+name = "architect"
+version = "0.1.0"
+description = "Scan a repo and emit an annotated AWS infrastructure graph"
+requires-python = ">=3.12"
+dependencies = [
+    "typer[all]>=0.12",
+    "rich>=13",
+    "pydantic>=2",
+    "pyyaml>=6",
+    "tomli>=2; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.4"]
+
+[project.scripts]
+architect = "architect.main:main"
+
+[tool.ruff]
+line-length = 100

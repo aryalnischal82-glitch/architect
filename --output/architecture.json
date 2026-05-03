@@ -1,0 +1,504 @@
+{
+  "service": "/tmp/architect-demo",
+  "nodes": [
+    {
+      "id": "/tmp/architect-demo-compute",
+      "aws_type": "aws_lambda_function",
+      "logical_name": "/tmp/architect-demo",
+      "subnet_tier": "private",
+      "config": {
+        "runtime": "python3.12",
+        "memory_size": 512,
+        "timeout": 30,
+        "handler": null
+      },
+      "iam_actions": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "confidence": 0.8,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": null,
+      "warnings": []
+    },
+    {
+      "id": "/tmp/architect-demo-alb",
+      "aws_type": "aws_lb",
+      "logical_name": "/tmp/architect-demo-alb",
+      "subnet_tier": "public",
+      "config": {
+        "load_balancer_type": "application",
+        "internal": false,
+        "port": 443
+      },
+      "iam_actions": [],
+      "confidence": 1.0,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": null,
+      "warnings": []
+    },
+    {
+      "id": "/tmp/architect-demo-logs",
+      "aws_type": "aws_cloudwatch_log_group",
+      "logical_name": "/aws//tmp/architect-demo",
+      "subnet_tier": "external",
+      "config": {
+        "retention_in_days": 30
+      },
+      "iam_actions": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "confidence": 1.0,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": null,
+      "warnings": []
+    },
+    {
+      "id": "database-rds",
+      "aws_type": "aws_db_instance",
+      "logical_name": "database",
+      "subnet_tier": "private",
+      "config": {
+        "engine": "postgres",
+        "multi_az": true,
+        "storage_encrypted": true,
+        "deletion_protection": true
+      },
+      "iam_actions": [],
+      "confidence": 0.95,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": "DATABASE_URL",
+      "warnings": []
+    },
+    {
+      "id": "redis-elasticache",
+      "aws_type": "aws_elasticache_cluster",
+      "logical_name": "redis",
+      "subnet_tier": "private",
+      "config": {
+        "engine": "redis",
+        "node_type": "cache.t3.micro"
+      },
+      "iam_actions": [],
+      "confidence": 0.9,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": "REDIS_URL",
+      "warnings": []
+    },
+    {
+      "id": "payments-s3",
+      "aws_type": "aws_s3_bucket",
+      "logical_name": "payments",
+      "subnet_tier": "external",
+      "config": {
+        "versioning": true,
+        "server_side_encryption": "aws:kms"
+      },
+      "iam_actions": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:ListBucket"
+      ],
+      "confidence": 0.95,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": "PAYMENTS_BUCKET",
+      "warnings": []
+    },
+    {
+      "id": "events-queue-sqs",
+      "aws_type": "aws_sqs_queue",
+      "logical_name": "events-queue",
+      "subnet_tier": "external",
+      "config": {
+        "visibility_timeout_seconds": 30,
+        "message_retention_seconds": 86400
+      },
+      "iam_actions": [
+        "sqs:SendMessage",
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage"
+      ],
+      "confidence": 0.95,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": "EVENTS_QUEUE_URL",
+      "warnings": []
+    },
+    {
+      "id": "notifications-topic-sns",
+      "aws_type": "aws_sns_topic",
+      "logical_name": "notifications-topic",
+      "subnet_tier": "external",
+      "config": {},
+      "iam_actions": [
+        "sns:Publish"
+      ],
+      "confidence": 0.95,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": "NOTIFICATIONS_TOPIC_ARN",
+      "warnings": []
+    },
+    {
+      "id": "orders-dynamodb",
+      "aws_type": "aws_dynamodb_table",
+      "logical_name": "orders",
+      "subnet_tier": "external",
+      "config": {
+        "billing_mode": "PAY_PER_REQUEST",
+        "point_in_time_recovery": true,
+        "server_side_encryption": true
+      },
+      "iam_actions": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem"
+      ],
+      "confidence": 0.95,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": "ORDERS_TABLE",
+      "warnings": []
+    },
+    {
+      "id": "stripe-api-secrets_manager",
+      "aws_type": "aws_secretsmanager_secret",
+      "logical_name": "stripe-api",
+      "subnet_tier": "external",
+      "config": {
+        "recovery_window_in_days": 7
+      },
+      "iam_actions": [
+        "secretsmanager:GetSecretValue"
+      ],
+      "confidence": 0.75,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": "STRIPE_API_KEY",
+      "warnings": []
+    },
+    {
+      "id": "jwt-secrets_manager",
+      "aws_type": "aws_secretsmanager_secret",
+      "logical_name": "jwt",
+      "subnet_tier": "external",
+      "config": {
+        "recovery_window_in_days": 7
+      },
+      "iam_actions": [
+        "secretsmanager:GetSecretValue"
+      ],
+      "confidence": 0.9,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": "JWT_SECRET",
+      "warnings": []
+    },
+    {
+      "id": "/tmp/architect-demo-sdk-s3",
+      "aws_type": "aws_s3_bucket",
+      "logical_name": "s3",
+      "subnet_tier": "external",
+      "config": {
+        "versioning": true,
+        "server_side_encryption": "aws:kms"
+      },
+      "iam_actions": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:ListBucket"
+      ],
+      "confidence": 1.0,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": null,
+      "warnings": []
+    },
+    {
+      "id": "/tmp/architect-demo-sdk-sqs",
+      "aws_type": "aws_sqs_queue",
+      "logical_name": "sqs",
+      "subnet_tier": "external",
+      "config": {
+        "visibility_timeout_seconds": 30,
+        "message_retention_seconds": 86400
+      },
+      "iam_actions": [
+        "sqs:SendMessage",
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage"
+      ],
+      "confidence": 1.0,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": null,
+      "warnings": []
+    },
+    {
+      "id": "/tmp/architect-demo-sdk-sns",
+      "aws_type": "aws_sns_topic",
+      "logical_name": "sns",
+      "subnet_tier": "external",
+      "config": {},
+      "iam_actions": [
+        "sns:Publish"
+      ],
+      "confidence": 1.0,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": null,
+      "warnings": []
+    },
+    {
+      "id": "/tmp/architect-demo-sdk-dynamodb",
+      "aws_type": "aws_dynamodb_table",
+      "logical_name": "dynamodb",
+      "subnet_tier": "external",
+      "config": {
+        "billing_mode": "PAY_PER_REQUEST",
+        "point_in_time_recovery": true,
+        "server_side_encryption": true
+      },
+      "iam_actions": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem"
+      ],
+      "confidence": 1.0,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": null,
+      "warnings": []
+    },
+    {
+      "id": "/tmp/architect-demo-sdk-secretsmanager",
+      "aws_type": "aws_secretsmanager_secret",
+      "logical_name": "secretsmanager",
+      "subnet_tier": "external",
+      "config": {
+        "recovery_window_in_days": 7
+      },
+      "iam_actions": [
+        "secretsmanager:GetSecretValue"
+      ],
+      "confidence": 1.0,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": null,
+      "warnings": []
+    },
+    {
+      "id": "/tmp/architect-demo-postgres",
+      "aws_type": "aws_db_instance",
+      "logical_name": "postgres",
+      "subnet_tier": "private",
+      "config": {
+        "engine": "postgres",
+        "multi_az": true,
+        "storage_encrypted": true,
+        "deletion_protection": true
+      },
+      "iam_actions": [],
+      "confidence": 1.0,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": null,
+      "warnings": []
+    },
+    {
+      "id": "/tmp/architect-demo-redis",
+      "aws_type": "aws_db_instance",
+      "logical_name": "redis",
+      "subnet_tier": "private",
+      "config": {
+        "engine": "redis",
+        "multi_az": true,
+        "storage_encrypted": true,
+        "deletion_protection": true
+      },
+      "iam_actions": [],
+      "confidence": 1.0,
+      "compliance_tags": [
+        "pci"
+      ],
+      "source_env_var": null,
+      "warnings": []
+    }
+  ],
+  "edges": [
+    {
+      "source": "/tmp/architect-demo-alb",
+      "target": "/tmp/architect-demo-compute",
+      "relationship": "routes_to",
+      "protocol": "http",
+      "port": 443,
+      "label": "routes to (http)"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "/tmp/architect-demo-logs",
+      "relationship": "logs_to",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "logs to"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "database-rds",
+      "relationship": "reads_from",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "DATABASE_URL"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "redis-elasticache",
+      "relationship": "reads_from",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "REDIS_URL"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "payments-s3",
+      "relationship": "reads_from",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "PAYMENTS_BUCKET"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "events-queue-sqs",
+      "relationship": "reads_from",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "EVENTS_QUEUE_URL"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "notifications-topic-sns",
+      "relationship": "writes_to",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "NOTIFICATIONS_TOPIC_ARN"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "orders-dynamodb",
+      "relationship": "reads_from",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "ORDERS_TABLE"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "stripe-api-secrets_manager",
+      "relationship": "reads_from",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "STRIPE_API_KEY"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "jwt-secrets_manager",
+      "relationship": "reads_from",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "JWT_SECRET"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "/tmp/architect-demo-sdk-s3",
+      "relationship": "invokes",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "s3"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "/tmp/architect-demo-sdk-sqs",
+      "relationship": "invokes",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "sqs"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "/tmp/architect-demo-sdk-sns",
+      "relationship": "invokes",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "sns"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "/tmp/architect-demo-sdk-dynamodb",
+      "relationship": "invokes",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "dynamodb"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "/tmp/architect-demo-sdk-secretsmanager",
+      "relationship": "invokes",
+      "protocol": "aws-sdk",
+      "port": null,
+      "label": "secretsmanager"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "/tmp/architect-demo-postgres",
+      "relationship": "reads_from",
+      "protocol": "sql",
+      "port": null,
+      "label": "reads from (sql)"
+    },
+    {
+      "source": "/tmp/architect-demo-compute",
+      "target": "/tmp/architect-demo-redis",
+      "relationship": "reads_from",
+      "protocol": "sql",
+      "port": null,
+      "label": "reads from (sql)"
+    }
+  ],
+  "warnings": [
+    "PCI: WAF on ALB and VPC Flow Logs required \u2014 add manually."
+  ],
+  "graph_sha256": "204035df43eafc3e5b7ad8007cd20639e2716a196373d278641295259c3d3e41"
+}

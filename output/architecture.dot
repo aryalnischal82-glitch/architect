@@ -1,0 +1,74 @@
+digraph architecture {
+  graph [label="AWS Infrastructure — order-service"
+         labelloc="t" fontsize="18" fontname="Helvetica"
+         bgcolor="#F8F8F8" pad="0.5" nodesep="0.8" ranksep="1.2"];
+  node [fontname="Helvetica" fontsize="11" style="filled" shape="box"
+        fillcolor="#FFFFFF" penwidth="1.5"];
+  edge [fontname="Helvetica" fontsize="9" penwidth="1.2"];
+
+  subgraph cluster_public_subnet {
+    label="Public Subnet (Internet-facing)";
+    style="filled";
+    color="#CCCCCC";
+    fillcolor="#E8F4FD";
+    fontsize="12";
+    "order-service-ingress" [label="order-service-alb\naws_lb\n[PCI,GDPR]" fillcolor="#8C4FFF" color="#444444" aws_type="aws_lb" config='{"port": 443, "health_check_path": "/health", "internal": false}' iam_needs="" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_lb env_var="];
+    "order-service-waf" [label="order-service-waf\naws_wafv2_web_acl\n[PCI,GDPR]" fillcolor="#232F3E" color="#444444" aws_type="aws_wafv2_web_acl" config='{"scope": "REGIONAL"}' iam_needs="" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_wafv2_web_acl env_var="];
+  }
+
+  subgraph cluster_private_subnet {
+    label="Private Subnet (Application tier)";
+    style="filled";
+    color="#CCCCCC";
+    fillcolor="#FFF9E6";
+    fontsize="12";
+    "order-service-compute" [label="order-service\naws_ecs_service\n[PCI,GDPR]" fillcolor="#FF9900" color="#444444" aws_type="aws_ecs_service" config='{"runtime": "container:python:3.12-slim", "memory_size": 2048, "timeout": 60, "handler": "uvicorn app.main:app --host 0.0.0.0 --port 8080", "cpu": 1024, "desired_count": 3, "min_count": 2, "max_count": 10}' iam_needs="logs:CreateLogGroup,logs:CreateLogStream,logs:PutLogEvents,xray:PutTraceSegments,xray:PutTelemetryRecords" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_ecs_service env_var="];
+    "order-service-orders-db" [label="orders-db\naws_db_instance\n[PCI,GDPR]" fillcolor="#3F8624" color="#444444" aws_type="aws_db_instance" config='{"engine": "aurora-postgres", "instance_class": "db.r6g.large", "multi_az": true, "storage_encrypted": true, "deletion_protection": true}' iam_needs="" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_db_instance env_var=DATABASE_URL"];
+    "order-service-orders-cache" [label="orders-cache\naws_elasticache_cluster\n[PCI,GDPR]" fillcolor="#C7131F" color="#444444" aws_type="aws_elasticache_cluster" config='{"engine": "redis", "node_type": "cache.r6g.large"}' iam_needs="" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_elasticache_cluster env_var=REDIS_URL"];
+    "order-service-db-credentials-rotation" [label="db-credentials-rotation\naws_lambda_function\n[PCI,GDPR]" fillcolor="#FF9900" color="#444444" aws_type="aws_lambda_function" config='{"rotation_strategy": "rds-single-user"}' iam_needs="secretsmanager:RotateSecret" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_lambda_function env_var="];
+  }
+
+  subgraph cluster_external {
+    label="AWS Managed Services";
+    style="filled";
+    color="#CCCCCC";
+    fillcolor="#F0FFF0";
+    fontsize="12";
+    "order-service-logs" [label="/aws/order-service\naws_cloudwatch_log_group\n[PCI,GDPR]" fillcolor="#FF9900" color="#444444" aws_type="aws_cloudwatch_log_group" config='{"retention_in_days": 90}' iam_needs="logs:CreateLogGroup,logs:CreateLogStream,logs:PutLogEvents" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_cloudwatch_log_group env_var="];
+    "order-service-xray" [label="order-service-xray\naws_xray_group\n[PCI,GDPR]" fillcolor="#8C4FFF" color="#444444" aws_type="aws_xray_group" config='{}' iam_needs="xray:PutTraceSegments,xray:PutTelemetryRecords" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_xray_group env_var="];
+    "order-service-order-documents" [label="order-documents\naws_s3_bucket\n[PCI,GDPR]" fillcolor="#3F8624" color="#444444" aws_type="aws_s3_bucket" config='{"versioning": true, "server_side_encryption": "aws:kms", "lifecycle_days": 365}' iam_needs="s3:GetObject,s3:PutObject,s3:DeleteObject,s3:ListBucket" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_s3_bucket env_var=DOCUMENTS_BUCKET"];
+    "order-service-order-created-queue" [label="order-created-queue\naws_sqs_queue\n[PCI,GDPR]" fillcolor="#FF4F8B" color="#444444" aws_type="aws_sqs_queue" config='{"fifo": false, "visibility_timeout_seconds": 60, "message_retention_seconds": 86400}' iam_needs="sqs:SendMessage,sqs:ReceiveMessage,sqs:DeleteMessage" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_sqs_queue env_var=ORDER_CREATED_QUEUE_URL"];
+    "order-service-order-created-queue-dlq" [label="order-created-queue-dlq\naws_sqs_queue\n[PCI,GDPR]" fillcolor="#FF4F8B" color="#444444" aws_type="aws_sqs_queue" config='{"message_retention_seconds": 1209600}' iam_needs="sqs:ReceiveMessage,sqs:DeleteMessage" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_sqs_queue env_var="];
+    "order-service-order-fulfillment-queue" [label="order-fulfillment-queue\naws_sqs_queue\n[PCI,GDPR]" fillcolor="#FF4F8B" color="#444444" aws_type="aws_sqs_queue" config='{"fifo": true, "visibility_timeout_seconds": 120, "message_retention_seconds": 86400}' iam_needs="sqs:SendMessage,sqs:ReceiveMessage,sqs:DeleteMessage" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_sqs_queue env_var=ORDER_FULFILLMENT_QUEUE_URL"];
+    "order-service-order-fulfillment-queue-dlq" [label="order-fulfillment-queue-dlq\naws_sqs_queue\n[PCI,GDPR]" fillcolor="#FF4F8B" color="#444444" aws_type="aws_sqs_queue" config='{"message_retention_seconds": 1209600}' iam_needs="sqs:ReceiveMessage,sqs:DeleteMessage" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_sqs_queue env_var="];
+    "order-service-order-events-topic" [label="order-events-topic\naws_sns_topic\n[PCI,GDPR]" fillcolor="#E7157B" color="#444444" aws_type="aws_sns_topic" config='{}' iam_needs="sns:Publish" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_sns_topic env_var=ORDER_EVENTS_TOPIC_ARN"];
+    "order-service-order-sessions" [label="order-sessions\naws_dynamodb_table\n[PCI,GDPR]" fillcolor="#3F8624" color="#444444" aws_type="aws_dynamodb_table" config='{"billing_mode": "PAY_PER_REQUEST", "point_in_time_recovery": true, "server_side_encryption": true}' iam_needs="dynamodb:GetItem,dynamodb:PutItem,dynamodb:Query,dynamodb:Scan,dynamodb:UpdateItem,dynamodb:DeleteItem" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_dynamodb_table env_var=SESSIONS_TABLE"];
+    "order-service-db-credentials" [label="db-credentials\naws_secretsmanager_secret\n[PCI,GDPR]" fillcolor="#DD344C" color="#444444" aws_type="aws_secretsmanager_secret" config='{"recovery_window_in_days": 7}' iam_needs="secretsmanager:GetSecretValue" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_secretsmanager_secret env_var=DB_SECRET_ARN"];
+    "order-service-stripe-key" [label="stripe-key\naws_secretsmanager_secret\n[PCI,GDPR]" fillcolor="#DD344C" color="#444444" aws_type="aws_secretsmanager_secret" config='{"recovery_window_in_days": 7}' iam_needs="secretsmanager:GetSecretValue" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_secretsmanager_secret env_var=STRIPE_SECRET_KEY"];
+    "order-service-customer-pool" [label="customer-pool\naws_cognito_user_pool\n[PCI,GDPR]" fillcolor="#BF0816" color="#444444" aws_type="aws_cognito_user_pool" config='{}' iam_needs="cognito-idp:InitiateAuth,cognito-idp:GetUser" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=aws_cognito_user_pool env_var=COGNITO_USER_POOL_ID"];
+    "order-service-egress-stripe-payments" [label="stripe-payments\nexternal_endpoint" fillcolor="#AAAAAA" color="#444444" aws_type="external_endpoint" config='{"url": "https://api.stripe.com", "port": 443, "protocol": "https", "vpc_internal": false}' iam_needs="" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=external_endpoint env_var="];
+    "order-service-egress-shippo-shipping" [label="shippo-shipping\nexternal_endpoint" fillcolor="#AAAAAA" color="#444444" aws_type="external_endpoint" config='{"url": "https://api.goshippo.com", "port": 443, "protocol": "https", "vpc_internal": false}' iam_needs="" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=external_endpoint env_var="];
+    "order-service-egress-inventory-service" [label="inventory-service\nexternal_endpoint" fillcolor="#AAAAAA" color="#444444" aws_type="external_endpoint" config='{"url": "https://inventory.internal", "port": 8080, "protocol": "https", "vpc_internal": true}' iam_needs="" tags='{"service": "order-service", "environment": "production", "team": "platform-engineering", "owner": "nischal@example.com", "repo": "github.com/example/order-service", "cost_center": "CC-1042"}' tooltip="aws_type=external_endpoint env_var="];
+  }
+
+  "order-service-ingress" -> "order-service-compute" [label="routes to (http)" color="#8C4FFF" style="solid" fontcolor="#8C4FFF"];
+  "order-service-compute" -> "order-service-logs" [label="logs to" color="#999999" style="dashed" fontcolor="#999999"];
+  "order-service-compute" -> "order-service-xray" [label="traces" color="#FF4F8B" style="solid" fontcolor="#FF4F8B"];
+  "order-service-compute" -> "order-service-orders-db" [label="DATABASE_URL" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "order-service-compute" -> "order-service-orders-cache" [label="REDIS_URL" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "order-service-compute" -> "order-service-order-documents" [label="DOCUMENTS_BUCKET" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "order-service-compute" -> "order-service-order-created-queue" [label="ORDER_CREATED_QUEUE_URL" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "order-service-order-created-queue" -> "order-service-order-created-queue-dlq" [label="dead-letter" color="#8C4FFF" style="solid" fontcolor="#8C4FFF"];
+  "order-service-compute" -> "order-service-order-fulfillment-queue" [label="ORDER_FULFILLMENT_QUEUE_URL" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "order-service-order-fulfillment-queue" -> "order-service-order-fulfillment-queue-dlq" [label="dead-letter" color="#8C4FFF" style="solid" fontcolor="#8C4FFF"];
+  "order-service-compute" -> "order-service-order-events-topic" [label="ORDER_EVENTS_TOPIC_ARN" color="#FF4F8B" style="solid" fontcolor="#FF4F8B"];
+  "order-service-compute" -> "order-service-order-sessions" [label="SESSIONS_TABLE" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "order-service-compute" -> "order-service-db-credentials" [label="DB_SECRET_ARN" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "order-service-db-credentials" -> "order-service-db-credentials-rotation" [label="rotate" color="#E7157B" style="solid" fontcolor="#E7157B"];
+  "order-service-compute" -> "order-service-stripe-key" [label="STRIPE_SECRET_KEY" color="#3F8624" style="solid" fontcolor="#3F8624"];
+  "order-service-compute" -> "order-service-customer-pool" [label="COGNITO_USER_POOL_ID" color="#DD344C" style="solid" fontcolor="#DD344C"];
+  "order-service-compute" -> "order-service-egress-stripe-payments" [label="invokes (https)" color="#FF9900" style="solid" fontcolor="#FF9900"];
+  "order-service-compute" -> "order-service-egress-shippo-shipping" [label="invokes (https)" color="#FF9900" style="solid" fontcolor="#FF9900"];
+  "order-service-compute" -> "order-service-egress-inventory-service" [label="invokes (https)" color="#FF9900" style="solid" fontcolor="#FF9900"];
+  "order-service-waf" -> "order-service-ingress" [label="inspects" color="#8C4FFF" style="solid" fontcolor="#8C4FFF"];
+}

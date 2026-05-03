@@ -1,0 +1,6 @@
+{
+  "warnings": [
+    "GDPR: Verify S3 bucket policy restricts data to required regions.",
+    "GDPR: Set data retention tags on CloudWatch log groups."
+  ]
+}
